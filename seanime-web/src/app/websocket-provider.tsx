@@ -1,4 +1,5 @@
 import { getServerBaseUrl } from "@/api/client/server-url"
+import { forkUseSecureWebsocket } from "@/fork/remote-server" // fork: remote server
 import { serverAuthTokenAtom, serverStatusAtom } from "@/app/(main)/_atoms/server-status.atoms"
 import { websocketAtom, WebSocketContext } from "@/app/(main)/_atoms/websocket.atoms"
 import { ElectronRestartServerPrompt } from "@/app/(main)/_electron/electron-restart-server-prompt"
@@ -184,7 +185,7 @@ function WebsocketManagement() {
                 }
             }
 
-            const wsUrl = `${document.location.protocol == "https:" ? "wss" : "ws"}://${getServerBaseUrl(true)}/events`
+            const wsUrl = `${forkUseSecureWebsocket(document.location.protocol == "https:") ? "wss" : "ws"}://${getServerBaseUrl(true)}/events` // fork: remote server
             const { clientId, clientIdProof } = initClientIdentity()
 
             try {

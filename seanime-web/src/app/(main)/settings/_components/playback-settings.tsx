@@ -31,6 +31,8 @@ import { PiVideoDuotone } from "react-icons/pi"
 import { RiSettings3Fill } from "react-icons/ri"
 import { SiMpv } from "react-icons/si"
 import { toast } from "sonner"
+import { forkDenshiOnRemoteServer } from "@/fork/remote-server" // fork: remote server
+import { ForkRemoteServerEngineNote } from "@/fork/remote-server-settings" // fork: remote server
 
 type PlaybackChoice = {
     value: string
@@ -72,7 +74,7 @@ export function PlaybackSettings() {
     const [isExportingMpvLogs, setIsExportingMpvLogs] = React.useState(false)
 
     const usingNativePlayer = __isElectronDesktop__ && electronPlaybackMethod === ElectronPlaybackMethod.NativePlayer
-    const usingMpvPlayer = usingNativePlayer && serverStatus?.settings?.mediaPlayer?.mpvPrismEnabled
+    const usingMpvPlayer = usingNativePlayer && (serverStatus?.settings?.mediaPlayer?.mpvPrismEnabled || forkDenshiOnRemoteServer()) // fork: remote server uses mpv
     const isMediastreamEnabled = !!serverStatus?.mediastreamSettings?.transcodeEnabled
 
     const downloadedMethod = downloadedMediaPlayback === PlaybackDownloadedMedia.ExternalPlayerLink
@@ -203,6 +205,8 @@ export function PlaybackSettings() {
 
                         {usingNativePlayer && (
                             <div className="space-y-4 border-t border-[--border] pt-5">
+                                <ForkRemoteServerEngineNote /> {/* fork: remote server */}
+                                {!forkDenshiOnRemoteServer() && <> {/* fork: hide the server-wide engine picker on a remote server */}
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
                                         <p className="font-semibold">Built-in player engine</p>
@@ -233,6 +237,7 @@ export function PlaybackSettings() {
                                         },
                                     ]}
                                 />
+                                </>} {/* fork: end of hidden engine picker */}
 
                                 {usingMpvPlayer && (
                                     <div className="space-y-1 pl-4 border-l border-[--border] ml-2">

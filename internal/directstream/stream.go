@@ -88,7 +88,7 @@ func (m *Manager) getStreamHandler() http.Handler {
 }
 
 func (m *Manager) BeginOpen(clientId string, step string, onCancel func()) bool {
-	return m.BeginOpenWithTarget(clientId, step, onCancel, m.GetPlaybackTarget())
+	return m.BeginOpenWithTarget(clientId, step, onCancel, m.forkPlaybackTargetForClient(clientId)) // fork: was m.GetPlaybackTarget(); Denshi on a shared server uses mpv
 }
 
 func (m *Manager) BeginOpenWithTarget(clientId string, step string, onCancel func(), target PlaybackTarget) bool {

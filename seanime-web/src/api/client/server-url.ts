@@ -1,3 +1,4 @@
+import { forkGetRemoteServerUrl } from "@/fork/remote-server" // fork: remote server
 import { __DEV_SERVER_PORT } from "@/lib/server/config"
 import { __isDesktop__ } from "@/types/constants"
 
@@ -7,7 +8,7 @@ function devOrProd(dev: string, prod: string): string {
 
 export function getServerBaseUrl(removeProtocol: boolean = false): string {
     if (__isDesktop__) {
-        let ret = devOrProd(`http://127.0.0.1:${__DEV_SERVER_PORT}`, "http://127.0.0.1:43211")
+        let ret = forkGetRemoteServerUrl() ?? devOrProd(`http://127.0.0.1:${__DEV_SERVER_PORT}`, "http://127.0.0.1:43211") // fork: remote server
         if (removeProtocol) {
             ret = ret.replace("http://", "").replace("https://", "")
         }

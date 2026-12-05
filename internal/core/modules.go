@@ -573,6 +573,7 @@ func (a *App) InitOrRefreshModules() {
 			playbackTarget = directstream.PlaybackTargetMpvCore
 		}
 		a.DirectStreamManager.SetPlaybackTarget(playbackTarget)
+		directstream.ForkSetRemoteDenshiUsesMpvCore(!a.IsDesktopSidecar) // fork: Denshi clients of a shared server use mpv
 
 		a.TorrentstreamRepository.SetMediaPlayerRepository(a.MediaPlayerRepository)
 

@@ -46,6 +46,7 @@ import { SiBittorrent, SiQbittorrent, SiTransmission } from "react-icons/si"
 import { TbReportSearch } from "react-icons/tb"
 import { nakamaModalOpenAtom, useNakamaStatus } from "../nakama/nakama-manager"
 import { PluginSidebarTray } from "../plugin/tray/plugin-sidebar-tray"
+import { forkKeepSidebarItem } from "@/fork/remote-server" // fork: remote server
 
 function getAnilistGifAvatarCandidate(avatar?: { large?: string, medium?: string }) {
     const source = avatar?.large || avatar?.medium
@@ -591,7 +592,7 @@ function SidebarFooter({ isCollapsed, onLogout }: { isCollapsed: boolean, onLogo
                             onClick: user?.isSimulated ? () => setLoginModal(true) : confirmSignOut.open,
                         },
                     ] : []),
-                ]}
+                ].filter(forkKeepSidebarItem) /* fork: hide Offline on a remote server */}
             />
             <ConfirmationDialog {...confirmSignOut} />
         </div>

@@ -1,0 +1,212 @@
+name: Fork Denshi
+
+# Builds Seanime Denshi (the desktop app) for macOS (Apple silicon), Windows and
+# Linux from the fork.
+#
+#   manual run (Actions > Fork Denshi > Run workflow) -> installers as artifacts
+#   tag vYYYY.M.N (fork/scripts/release.sh)            -> also attached to that
+#                                                        GitHub Release
+#
+# Upstream's own Denshi build (electron-build.yml) is only run by upstream's
+# release pipeline, which is disabled here because it fires on v* tags. This
+# file follows the same steps (web UI, Go server binaries for "Go offline",
+# electron-builder per OS) with two differences:
+#   - release builds take the fork's version (vYYYY.M.N -> YYYY.M.N), so
+#     installed fork builds see newer fork releases as updates;
+#   - nothing is published by electron-builder; this workflow uploads the files.
+# Denshi itself updates from the fork's releases (seanime-denshi/src/main/fork/
+# update-feed.ts), never from upstream's.
+#
+# Builds are not signed or notarised by Apple: after installing on macOS run
+#   xattr -dr com.apple.quarantine "/Applications/Seanime Denshi.app"
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+concurrency:
+  group: fork-denshi-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: seanime-web/package-lock.json
+
+      # out/ is embedded in the server binary, out-denshi/ is Denshi's UI.
+      - name: Build the web UI
+        working-directory: seanime-web
+        run: |
+          npm ci
+          npm run build
+          npm run build:denshi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: seanime-web/out
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-denshi
+          path: seanime-web/out-denshi
+          if-no-files-found: error
+
+  server:
+    # The server Denshi starts for "Go offline". All three are pure Go
+    # (CGO_ENABLED=0, as upstream builds them for Denshi), so one Linux runner
+    # cross-compiles them.
+    needs: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: web
+
+      - name: Build the server binaries
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p binaries
+          GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o binaries/seanime-server-darwin-arm64 .
+          GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o binaries/seanime-server-linux-amd64 .
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -tags=nosystray -o binaries/seanime-server-windows.exe .
+          ls -la binaries
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-binaries
+          path: binaries
+          if-no-files-found: error
+
+  denshi:
+    needs: [web, server]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macos-arm64
+            binary: seanime-server-darwin-arm64
+            mpv_prism_target: darwin-arm64
+            electron_args: --mac --arm64
+          - os: windows-latest
+            name: windows-x64
+            binary: seanime-server-windows.exe
+            mpv_prism_target: win32-x64
+            electron_args: --win --x64
+          - os: ubuntu-latest
+            name: linux-x64
+            binary: seanime-server-linux-amd64
+            mpv_prism_target: linux-x64
+            electron_args: --linux --x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: seanime-denshi/package-lock.json
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libnss3-dev libxss-dev libasound2-dev
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-denshi
+          path: seanime-denshi/web-denshi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-binaries
+          path: server-binaries
+
+      - name: Add this platform's server binary
+        run: |
+          mkdir -p seanime-denshi/binaries
+          cp "server-binaries/${{ matrix.binary }}" seanime-denshi/binaries/
+          chmod +x "seanime-denshi/binaries/${{ matrix.binary }}" || true
+          ls -la seanime-denshi/binaries
+
+      - name: Pick the app version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF#refs/tags/v}"
+          else
+            version="$(node -p "require('./seanime-denshi/package.json').version")"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Denshi version: $version" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build Denshi
+        working-directory: seanime-denshi
+        run: |
+          npm ci
+          npm run build:main
+          npm run test:main
+          npm run sync:mpv-prism -- ${{ matrix.mpv_prism_target }}
+          npx electron-builder build ${{ matrix.electron_args }} --publish never \
+            -c.extraMetadata.version="${{ steps.version.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: denshi-${{ matrix.name }}
+          path: |
+            seanime-denshi/dist/seanime-denshi-*
+            seanime-denshi/dist/latest*.yml
+          if-no-files-found: error
+
+  release:
+    # Attach the installers to the Release fork-image.yml creates for the tag.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: denshi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: denshi-*
+          path: dist
+          merge-multiple: true
+
+      - name: Upload to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la dist
+          # fork-image.yml creates the Release; wait for it (up to 30 minutes).
+          for _ in $(seq 1 60); do
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            echo "Waiting for the $TAG release..."
+            sleep 30
+          done
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY" --clobber

@@ -30,6 +30,8 @@ import {
 } from "./desktop-runtime"
 import { log, setupLogging } from "./logging"
 import { disposeMpvCore, initializeMpvCore, prepareMpvCore, registerMpvCoreIpc } from "./mpv-core"
+import { forkChangeServer, forkIsRemoteMode, forkResolveServerMode } from "./fork/remote-server" // fork: remote server
+import { forkApplyUpdateFeed } from "./fork/update-feed" // fork: update from the fork's releases
 
 let stripAnsi: ((str: string) => string) | undefined
 import("strip-ansi").then(module => {
@@ -522,6 +524,8 @@ function createTray() {
         },
     },
     ] : []), {
+        id: "fork_change_server", label: "Change Server…", click: () => forkChangeServer(cleanupAndExit), // fork: remote server
+    }, {
         id: "quit", label: "Quit Seanime", click: () => {
             cleanupAndExit()
         },
@@ -624,7 +628,7 @@ async function launchSeanimeServer(isRestart: boolean): Promise<void> {
         }
 
         // TEST ONLY: Check for -no-binary flag
-        if (process.argv.includes("-no-binary")) {
+        if (process.argv.includes("-no-binary") || forkIsRemoteMode()) { // fork: no built-in server when using a remote one
             logger.server.warn("Skipping launch because -no-binary is set")
             serverStarted = true // Assume server is "started" for UI flow
             // Resolve immediately to bypass server spawning
@@ -1225,6 +1229,7 @@ app.whenReady().then(async () => {
     }
 
     updateConfig.url = normalizeUpdateFeedURL(updateConfig.url, DEFAULT_UPDATE_FEED_URL)
+    forkApplyUpdateFeed(updateConfig) // fork: update from the fork's releases
 
     if (process.env.UPDATES_URL) {
         updateConfig.url = normalizeUpdateFeedURL(process.env.UPDATES_URL, updateConfig.url)
@@ -1302,6 +1307,8 @@ app.whenReady().then(async () => {
 
     setupAppProtocol()
     startLocalServer()
+
+    if (!(await forkResolveServerMode())) return // fork: pick a remote server or go offline
 
     // Create windows
     createMainWindow()

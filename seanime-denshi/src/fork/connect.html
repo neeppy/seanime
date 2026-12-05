@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- Fork-only. Connect window: pick a remote Seanime server or go offline. See src/main/fork/remote-server.ts. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
+    <title>Connect to Seanime</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; height: 100%; }
+        body {
+            background: #111111;
+            color: #e5e5e5;
+            font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            padding: 32px;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+        p.lead { color: #a3a3a3; margin: 0 0 24px; }
+        label { display: block; font-size: 13px; color: #a3a3a3; margin-bottom: 6px; }
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #1b1b1b;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        input:focus { border-color: #6366f1; }
+        .status { min-height: 42px; margin: 10px 0 0; font-size: 13px; }
+        .status.error { color: #f87171; }
+        .status.ok { color: #4ade80; }
+        .status.busy { color: #a3a3a3; }
+        .actions { display: flex; gap: 8px; margin-top: 8px; }
+        button {
+            padding: 9px 14px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #1f1f1f;
+            color: #e5e5e5;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        button:hover:not(:disabled) { background: #2a2a2a; }
+        button:disabled { opacity: .5; cursor: default; }
+        button.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; flex: 1; }
+        button.primary:hover:not(:disabled) { background: #4338ca; }
+        .spacer { flex: 1; }
+        .offline { border-top: 1px solid #262626; padding-top: 18px; }
+        .offline p { color: #a3a3a3; font-size: 13px; margin: 0 0 10px; }
+        .offline button { width: 100%; }
+    </style>
+</head>
+<body>
+<h1>Connect to Seanime</h1>
+<p class="lead">Enter the address of your Seanime server. If it has a password, you'll be asked for it next.</p>
+
+<form id="form">
+    <label for="url">Server address</label>
+    <input id="url" type="text" placeholder="https://anime.example.com" autocomplete="url" spellcheck="false" autofocus>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div class="actions">
+        <button type="button" id="test">Test</button>
+        <button type="submit" id="connect" class="primary">Connect</button>
+    </div>
+</form>
+
+<div class="spacer"></div>
+
+<div class="offline">
+    <p>No connection? Go offline to use Seanime's built-in server on this computer.</p>
+    <button type="button" id="offline">Go offline</button>
+</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search)
+    const urlInput = document.getElementById("url")
+    const statusEl = document.getElementById("status")
+    const buttons = ["test", "connect", "offline"].map(id => document.getElementById(id))
+
+    urlInput.value = params.get("url") || ""
+    if (params.get("error")) setStatus(params.get("error"), "error")
+
+    function setStatus(text, kind) {
+        statusEl.textContent = text || ""
+        statusEl.className = "status" + (kind ? " " + kind : "")
+    }
+
+    function setBusy(busy) {
+        buttons.forEach(b => b.disabled = busy)
+    }
+
+    async function run(action, busyText) {
+        const url = urlInput.value
+        if (!url.trim()) {
+            setStatus("Enter a server address first.", "error")
+            urlInput.focus()
+            return
+        }
+        setBusy(true)
+        setStatus(busyText, "busy")
+        try {
+            const result = await action(url)
+            if (result.ok) {
+                urlInput.value = result.url
+                setStatus("Connected to " + result.url, "ok")
+            } else {
+                setStatus(result.error, "error")
+            }
+        } catch (e) {
+            setStatus(String(e && e.message || e), "error")
+        } finally {
+            setBusy(false)
+        }
+    }
+
+    document.getElementById("test").addEventListener("click", () => run(window.forkConnect.test, "Testing…"))
+    document.getElementById("form").addEventListener("submit", (e) => {
+        e.preventDefault()
+        run(window.forkConnect.useRemote, "Connecting…")
+    })
+    document.getElementById("offline").addEventListener("click", () => {
+        setBusy(true)
+        window.forkConnect.useLocal()
+    })
+</script>
+</body>
+</html>

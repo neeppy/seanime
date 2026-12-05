@@ -36,6 +36,7 @@ import { AppLayout, AppLayoutContent, AppLayoutSidebar, AppSidebarProvider } fro
 import { usePathname, useRouter } from "@/lib/navigation"
 import { __isElectronDesktop__ } from "@/types/constants"
 import { ForkBrowserNativePlayer } from "@/fork/browser-native-player" // fork: browser built-in player
+import { forkMountMpvCoreToo } from "@/fork/remote-server" // fork: remote server
 import React from "react"
 import { useServerStatus } from "../../_hooks/use-server-status"
 import { useInvalidateQueriesListener } from "../../_listeners/invalidate-queries.listeners"
@@ -78,6 +79,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                     ) : (
                         <NativePlayerLazyWrapper />
                     )}
+                    {forkMountMpvCoreToo(!!serverStatus?.settings?.mediaPlayer?.mpvPrismEnabled) && <MpvCoreLazyWrapper />} {/* fork: Denshi on a shared server */}
                 </React.Suspense>
             )}
             <ForkBrowserNativePlayer /> {/* fork: browser built-in player */}

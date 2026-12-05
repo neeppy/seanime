@@ -1,6 +1,7 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { Player_PlaybackInfo, Player_SkipData, Player_SubtitleTrack } from "@/api/generated/types"
 import { useVideoCoreSaveScreenshot } from "@/api/hooks/videocore.hooks"
+import { forkMpvPlaybackSource } from "@/fork/remote-server" // fork: remote server
 import { getDefaultSkipChapters, getSkipChapters, getSkipLabel } from "@/app/(main)/_features/media-core/media-core-chapters"
 import {
     MediaCoreControlBarView,
@@ -924,7 +925,7 @@ function MpvCorePlayerContent(props: MpvCorePlayerContentProps) {
                 if (token !== sessionTokenRef.current) return
                 suppressEndRef.current = false
                 endedRef.current = false
-                await player.load(mc_resolveSource(info.playbackUri))
+                await player.load(mc_resolveSource(forkMpvPlaybackSource(info))) // fork: remote server
                 if (token !== sessionTokenRef.current) return
                 log.info("Video file loaded. Initializing player properties...")
                 sendEvent("playback-loaded", { id: info.id, clientId })
