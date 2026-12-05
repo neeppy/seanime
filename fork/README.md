@@ -25,6 +25,7 @@ These always keep the fork's version in a merge:
 - `seanime-web/src/fork/**` (fork UI code; it has to live under the web app's `src`)
 - `seanime-denshi/src/fork/**` and `seanime-denshi/src/main/fork/**` (fork Denshi code: windows and preloads, and main-process TypeScript, which has to live under `src/main` to compile)
 - `seanime-denshi/tests/fork-*.test.mjs`
+- `seanime-denshi/assets/fork/**` (the fork's app icons)
 - `.github/workflows/fork-*.yml`
 
 Upstream's `.gitignore` ignores `.github/*` and `*.sh`, so add new files there
@@ -177,7 +178,16 @@ needs a new Tenji release) go in the release note.
   installed fork build sees the next fork release as an update. A manual run
   (Actions > Fork Denshi) only produces artifacts and keeps upstream's version.
   Builds aren't signed by Apple: after installing on macOS run
-  `xattr -dr com.apple.quarantine "/Applications/Seanime Denshi.app"`.
+  `xattr -dr com.apple.quarantine "/Applications/Anime.app"`.
+- Fork builds are branded "Anime" (app ID `app.neeppy.anime`) with the Tenji
+  fork's icon, so they install next to upstream's Seanime Denshi with their own
+  data folder. This is done only with electron-builder overrides in
+  `fork-denshi.yml` (`productName`, `extraMetadata.productName`, `appId`, the
+  icons, `nsis.shortcutName`); upstream's `package.json` and icons are
+  untouched. The icons live in `seanime-denshi/assets/fork/` (`icon.icns` for
+  macOS, `icon.png` for Windows and Linux), rendered from `icon-source.webp` by
+  `fork/scripts/render-denshi-icons.mjs` (run it on a Mac). In-app text and the
+  tray icon still say Seanime.
   Upstream's `electron-build.yml` is only called by the disabled release
   workflow; port changes to its build steps by hand.
 - `seanime-denshi/src/main/index.ts` - calls `forkApplyUpdateFeed(updateConfig)`

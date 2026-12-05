@@ -17,8 +17,11 @@ name: Fork Denshi
 # Denshi itself updates from the fork's releases (seanime-denshi/src/main/fork/
 # update-feed.ts), never from upstream's.
 #
+# The app is branded "Anime" (app ID app.neeppy.anime, the Tenji fork's icon),
+# so it installs next to upstream's Seanime Denshi with its own data folder.
+#
 # Builds are not signed or notarised by Apple: after installing on macOS run
-#   xattr -dr com.apple.quarantine "/Applications/Seanime Denshi.app"
+#   xattr -dr com.apple.quarantine "/Applications/Anime.app"
 
 on:
   push:
@@ -173,8 +176,18 @@ jobs:
           npm run build:main
           npm run test:main
           npm run sync:mpv-prism -- ${{ matrix.mpv_prism_target }}
+          # Fork branding: its own name, app ID and icon (assets/fork, from the
+          # Tenji fork's icon), so it installs next to upstream's Denshi with its
+          # own data folder. Overrides only; upstream's package.json is untouched.
           npx electron-builder build ${{ matrix.electron_args }} --publish never \
-            -c.extraMetadata.version="${{ steps.version.outputs.version }}"
+            -c.extraMetadata.version="${{ steps.version.outputs.version }}" \
+            -c.productName="Anime" \
+            -c.extraMetadata.productName="Anime" \
+            -c.appId="app.neeppy.anime" \
+            -c.mac.icon="fork/icon.icns" \
+            -c.win.icon="fork/icon.png" \
+            -c.linux.icon="fork/icon.png" \
+            -c.nsis.shortcutName="Anime"
 
       - uses: actions/upload-artifact@v4
         with:
