@@ -30,6 +30,7 @@ import { AiOutlineCloudServer } from "react-icons/ai"
 import { BiCollection, BiDownload, BiX } from "react-icons/bi"
 import { FcFilmReel, FcFolder } from "react-icons/fc"
 import { LuDownload, LuPlay } from "react-icons/lu"
+import { LuPin } from "react-icons/lu" // fork: preset release
 
 const confirmationModalOpenAtom = atom(false)
 
@@ -358,9 +359,9 @@ export function TorrentConfirmationContinueButton({ type, onTorrentValidated }: 
                     onTorrentValidated()
                 }
             }}
-            leftIcon={type === "download" ? <LuDownload /> : <LuPlay />}
+            leftIcon={type === "download" ? <LuDownload /> : type === "preset-select" /* fork: preset release */ ? <LuPin /> : <LuPlay />}
         >
-            {type === "download" ? "Download" : "Stream"}
+            {type === "download" ? "Download" : type === "preset-select" /* fork: preset release */ ? "Use for every episode" : "Stream"}
             {type === "download" ? ` (${st.length})` : ""}
         </Button>
     )

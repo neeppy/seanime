@@ -238,6 +238,7 @@ const (
 	SetExternalExtensionDisabledEndpoint               = "EXTENSIONS-set-external-extension-disabled"
 	SetOfflineModeEndpoint                             = "LOCAL-set-offline-mode"
 	SetPluginSettingsPinnedTraysEndpoint               = "EXTENSIONS-set-plugin-settings-pinned-trays"
+	SetTorrentstreamBatchHistoryEndpoint               = "FORK-TORRENTSTREAM-PRESET-set-torrentstream-batch-history"
 	StartDefaultMediaPlayerEndpoint                    = "MEDIAPLAYER-start-default-media-player"
 	StartMangaDownloadQueueEndpoint                    = "MANGA-DOWNLOAD-start-manga-download-queue"
 	StartMangaSourceRefreshEndpoint                    = "MANGA-start-manga-source-refresh"

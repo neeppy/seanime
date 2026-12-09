@@ -140,6 +140,36 @@ unchanged. Fork code: `internal/directstream/fork_client_target.go` (tests in
   `usingMpvPlayer` line, the note, and a `{!forkDenshiOnRemoteServer() && <>…</>}`
   wrapper around the picker.
 
+### Preset release
+
+Each anime can have a preset release: a batch chosen up front that every episode
+streams from (torrent and debrid streaming), with no search. Pressing play just
+starts it. It is upstream's saved batch (`TorrentstreamHistory`, the "previous
+batch"), so the Tenji TV app and Denshi share it through the server, and
+streaming another batch replaces it. No database change. Upstream trims that
+table to the 40 most recently used shows once it passes 50, so a preset can drop
+off for a show not opened in a long time.
+
+Fork code: `internal/handlers/fork_torrentstream_preset.go` (the
+`/torrentstream/batch-history/set` endpoint; clearing uses upstream's delete) and
+`seanime-web/src/fork/preset-release.tsx` (the bar, hooks and drawer handling).
+
+- `internal/handlers/routes.go` - registers the set endpoint.
+- `seanime-web/src/app/(main)/entry/_containers/debrid-stream/debrid-stream-page.tsx`
+  and `.../torrent-stream/torrent-stream-page.tsx` - show `<ForkPresetReleaseBar />`,
+  hide the auto-select switches while a preset is set, and stream an episode from
+  the preset before checking auto-select.
+- `seanime-web/src/app/(main)/entry/_containers/torrent-search/torrent-search-drawer.tsx` -
+  adds the `"preset-select"` drawer mode.
+- `.../torrent-search/_lib/handle-torrent-selection.ts` and
+  `.../torrent-search/torrent-search-container.tsx` - in that mode, picking a
+  release (or the previous selection) saves it as the preset instead of
+  streaming; the search looks for batches.
+- `.../torrent-search/torrent-download-modal.tsx` - the confirm button reads
+  "Use for every episode".
+- `.../torrent-search/_components/torrent-table.tsx` and `torrent-preview-list.tsx` -
+  show the debrid "cached" badge in that mode.
+
 ## Building and shipping
 
 - `fork/scripts/build.sh` builds the web UI and the Go server, like the image does.

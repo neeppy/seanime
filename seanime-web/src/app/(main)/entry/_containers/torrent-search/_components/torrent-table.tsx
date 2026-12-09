@@ -137,7 +137,7 @@ export const TorrentTable = memo((
                                         metadata={torrentMetadata?.[torrent.infoHash!]?.metadata}
                                         media={entry?.media}
                                         episode={undefined}
-                                        debridCached={((type === "download" || type === "debridstream-select" || type === "debridstream-select-file") && !!torrent.infoHash && !!debridInstantAvailability[torrent.infoHash])}
+                                        debridCached={((type === "download" || type === "debridstream-select" || type === "debridstream-select-file" || type === "preset-select" /* fork: preset release */) && !!torrent.infoHash && !!debridInstantAvailability[torrent.infoHash])}
                                         isSelected={selectedTorrents.findIndex(n => n.infoHash === torrent!.infoHash) !== -1}
                                         onClick={() => onToggleTorrent(torrent!)}
                                         isSpoiler={isSpoiler}

@@ -21,6 +21,7 @@ export type TorrentSelectionType =
     | "debridstream-select"
     | "debridstream-select-file"
     | "download"
+    | "preset-select" // fork: preset release
 
 export function TorrentSearchDrawer(props: { entry: Anime_Entry, isPlaylistDrawer?: boolean }) {
 

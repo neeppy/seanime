@@ -1,5 +1,6 @@
 import { Anime_Entry, Debrid_TorrentItemInstantAvailability, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
 import { useGetTorrentstreamBatchHistory } from "@/api/hooks/torrentstream.hooks"
+import { useForkPresetSelection } from "@/fork/preset-release" // fork: preset release
 import { EpisodeCard } from "@/app/(main)/_features/anime/_components/episode-card"
 import { useAutoPlaySelectedTorrent } from "@/app/(main)/_features/autoplay/autoplay"
 import { useServerStatus } from "@/app/(main)/_hooks/use-server-status"
@@ -46,6 +47,7 @@ export function TorrentSearchContainer({ type, entry }: { type: TorrentSelection
     const serverStatus = useServerStatus()
 
     const shouldLookForBatches = React.useMemo(() => {
+        if (type === "preset-select") return !!downloadInfo?.canBatch // fork: preset release
         const endedDate = entry.media?.endDate?.year ? new Date(entry.media?.endDate?.year,
             entry.media?.endDate?.month ? entry.media?.endDate?.month - 1 : 0,
             entry.media?.endDate?.day || 0) : null
@@ -518,7 +520,7 @@ export function TorrentSearchContainer({ type, entry }: { type: TorrentSelection
 
                         <div className="space-y-3" data-torrent-search-container-torrents-container>
 
-                            {(type === "torrentstream-select" || type === "torrentstream-select-file" || type === "debridstream-select-file" || type === "debridstream-select") &&
+                            {(type === "torrentstream-select" || type === "torrentstream-select-file" || type === "debridstream-select-file" || type === "debridstream-select" || type === "preset-select" /* fork: preset release */) &&
                                 <TorrentSearchTorrentStreamBatchHistory
                                     type={type}
                                     entry={entry}
@@ -655,6 +657,7 @@ function TorrentSearchTorrentStreamBatchHistory({ entry, type, debridInstantAvai
     const setTorrentFileSelection = useSetAtom(__torrentSearch_fileSelectionTorrentAtom)
     const setTorrentSearch = useSetAtom(__torrentSearch_selectionAtom)
     const { setAutoPlayTorrent } = useAutoPlaySelectedTorrent()
+    const forkPresetSelection = useForkPresetSelection(entry) // fork: preset release
 
     if (!batchHistory?.torrent || !entry) return null
 
@@ -667,10 +670,11 @@ function TorrentSearchTorrentStreamBatchHistory({ entry, type, debridInstantAvai
                 metadata={batchHistory?.metadata}
                 media={entry.media}
                 episode={undefined}
-                debridCached={((type === "download" || type === "debridstream-select" || type === "debridstream-select-file") && !!batchHistory.torrent.infoHash && !!debridInstantAvailability[batchHistory.torrent.infoHash])}
+                debridCached={((type === "download" || type === "debridstream-select" || type === "debridstream-select-file" || type === "preset-select" /* fork: preset release */) && !!batchHistory.torrent.infoHash && !!debridInstantAvailability[batchHistory.torrent.infoHash])}
                 isSpoiler={isSpoiler}
                 isSelected={false}
                 onClick={() => {
+                    if (batchHistory?.torrent && forkPresetSelection(type, batchHistory.torrent)) return // fork: preset release
                     if (!batchHistory?.torrent || !torrentSearchStreamEpisode?.aniDBEpisode) return
                     if (type === "torrentstream-select") {
                         setAutoPlayTorrent(batchHistory.torrent, entry!)

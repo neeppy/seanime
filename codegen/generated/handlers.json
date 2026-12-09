@@ -4549,6 +4549,55 @@
     }
   },
   {
+    "name": "HandleSetTorrentstreamBatchHistory",
+    "trimmedName": "SetTorrentstreamBatchHistory",
+    "comments": [
+      "HandleSetTorrentstreamBatchHistory",
+      "",
+      "\t@summary sets the saved batch selection.",
+      "\t@desc This saves a batch as the previous selection for a media entry, so it is re-used for every episode.",
+      "\t@returns bool",
+      "\t@route /api/v1/torrentstream/batch-history/set [POST]",
+      ""
+    ],
+    "filepath": "internal/handlers/fork_torrentstream_preset.go",
+    "filename": "fork_torrentstream_preset.go",
+    "api": {
+      "summary": "sets the saved batch selection.",
+      "descriptions": [
+        "This saves a batch as the previous selection for a media entry, so it is re-used for every episode."
+      ],
+      "endpoint": "/api/v1/torrentstream/batch-history/set",
+      "methods": [
+        "POST"
+      ],
+      "params": [],
+      "bodyFields": [
+        {
+          "name": "MediaID",
+          "jsonName": "mediaId",
+          "goType": "int",
+          "usedStructType": "",
+          "typescriptType": "number",
+          "required": true,
+          "descriptions": []
+        },
+        {
+          "name": "Torrent",
+          "jsonName": "torrent",
+          "goType": "hibiketorrent.AnimeTorrent",
+          "usedStructType": "hibiketorrent.AnimeTorrent",
+          "typescriptType": "HibikeTorrent_AnimeTorrent",
+          "required": false,
+          "descriptions": []
+        }
+      ],
+      "returns": "bool",
+      "returnGoType": "bool",
+      "returnTypescriptType": "boolean"
+    }
+  },
+  {
     "name": "HandleGetLibraryExplorerFileTree",
     "trimmedName": "GetLibraryExplorerFileTree",
     "comments": [

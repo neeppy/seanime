@@ -13,6 +13,7 @@ import {
     __torrentSearch_selectionEpisodeAtom,
 } from "@/app/(main)/entry/_containers/torrent-search/torrent-search-drawer"
 import { TorrentStreamEpisodeSection } from "@/app/(main)/entry/_containers/torrent-stream/_components/torrent-stream-episode-section"
+import { ForkPresetReleaseBar, useForkPresetRelease, useForkPresetSearchEpisode } from "@/fork/preset-release" // fork: preset release
 import { useHandleStartTorrentStream } from "@/app/(main)/entry/_containers/torrent-stream/_lib/handle-torrent-stream"
 import { ForcePlaybackMethod, useForcePlaybackMethod } from "@/app/(main)/entry/_lib/handle-play-media"
 import { ConfirmationDialog, useConfirmationDialog } from "@/components/shared/confirmation-dialog"
@@ -90,6 +91,10 @@ export function TorrentStreamPage(props: TorrentStreamPageProps) {
     const { data: batchHistory } = useGetTorrentstreamBatchHistory(entry?.mediaId, true)
 
     const [usePreviousBatch, setUsePreviousBatch] = React.useState(false)
+
+    // fork: preset release
+    const presetTorrent = useForkPresetRelease(entry.mediaId)
+    const presetSearchEpisode = useForkPresetSearchEpisode(episodeCollection?.episodes, entry.listData?.progress)
 
     React.useEffect(() => {
         setUsePreviousBatch(!!batchHistory?.torrent?.isBatch)
@@ -169,6 +174,23 @@ export function TorrentStreamPage(props: TorrentStreamPageProps) {
             setTorrentSearchStreamEpisode(episode)
 
             React.startTransition(() => {
+                // fork: preset release - every episode streams from it, the server finds the episode's file
+                if (presetTorrent && episode.aniDBEpisode) {
+                    setAutoPlayTorrent(presetTorrent, entry)
+                    forcePlaybackMethodFn(forcePlaybackMethod, () => {
+                        handleStreamSelection({
+                            mediaId: entry.mediaId,
+                            episodeNumber: episode.episodeNumber,
+                            aniDBEpisode: episode.aniDBEpisode!,
+                            torrent: presetTorrent,
+                            chosenFileIndex: undefined,
+                            batchEpisodeFiles: undefined,
+                        })
+                    })
+                    handleSetTorrentstreamAutoplayInfo(episode)
+                    return
+                }
+
                 // If auto-select is enabled, send the streaming request
                 if (autoSelect) {
                     forcePlaybackMethodFn(forcePlaybackMethod, () => {
@@ -290,11 +312,13 @@ export function TorrentStreamPage(props: TorrentStreamPageProps) {
             >
                 <div className="h-10 lg:h-0" />
                 <AppLayoutStack data-torrent-stream-page>
+                    <ForkPresetReleaseBar entry={entry} searchEpisode={presetSearchEpisode} />{/* fork: preset release */}
                     {/*<div className="absolute right-0 top-[-3rem]" data-torrent-stream-page-title-container>*/}
                     {/*    <h2 className="text-xl lg:text-3xl flex items-center gap-3">Torrent streaming</h2>*/}
                     {/*</div>*/}
 
-                    <div
+                    {/* fork: preset release - it overrides these options */}
+                    {!presetTorrent && <div
                         className="flex flex-col flex-wrap lg:flex-nowrap items-start md:items-center md:flex-row gap-2 md:gap-6 2xl:py-0 lg:h-12"
                         data-torrent-stream-page-content-actions-container
                     >
@@ -353,7 +377,7 @@ export function TorrentStreamPage(props: TorrentStreamPageProps) {
                                 </div>
                             </div>
                         )}
-                    </div>
+                    </div>}{/* fork: preset release */}
 
                     {episodeCollection?.hasMappingError && (
                         <div data-torrent-stream-page-no-metadata-message-container>

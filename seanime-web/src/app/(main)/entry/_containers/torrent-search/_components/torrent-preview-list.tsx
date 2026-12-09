@@ -100,7 +100,7 @@ export const TorrentPreviewList = React.memo((
                                 episode={item.episode}
                                 isSpoiler={isSpoiler}
                                 metadata={torrentMetadata?.[item.torrent.infoHash!]?.metadata}
-                                debridCached={((type === "download" || type === "debridstream-select" || type === "debridstream-select-file") && !!item.torrent.infoHash && !!debridInstantAvailability[item.torrent.infoHash])}
+                                debridCached={((type === "download" || type === "debridstream-select" || type === "debridstream-select-file" || type === "preset-select" /* fork: preset release */) && !!item.torrent.infoHash && !!debridInstantAvailability[item.torrent.infoHash])}
                                 isSelected={selectedTorrents.findIndex(n => n.infoHash === item.torrent!.infoHash) !== -1}
                                 onClick={() => onToggleTorrent(item.torrent!)}
                                 extensionName={item.torrent.provider && includedSpecialProviders?.includes(item.torrent.provider)
